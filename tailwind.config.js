@@ -25,7 +25,6 @@ const tailwindConfig = {
   darkMode: 'class',
   presets: [jumpbar],
   content: [
-    './enterprise/app/views/**/*.erb',
     './app/javascript/widget/**/*.vue',
     './app/javascript/v3/**/*.vue',
     './app/javascript/dashboard/**/*.vue',

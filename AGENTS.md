@@ -26,7 +26,7 @@
 
 - Add an npm package, Ruby gem, or other dependency only when necessary. Reuse existing maintained dependencies, standard-library capabilities, or shared utilities first; explain why they or a small, maintainable implementation cannot reasonably meet the requirement.
 - Before adding a dependency, verify current upstream maintenance, release activity, community/support health, and security advisories and patch responsiveness. Do not introduce abandoned or unmaintained packages. Prefer a small, readable implementation for behavior we can reasonably own; continue to use maintained, proven libraries for protocol, authentication, and signing rather than hand-rolling them.
-- Before upgrading, read release notes, changelogs, and migration guides across the full version jump. Audit every call site, wrapper, configuration, and indirect integration, including framework usage and affected OSS/Enterprise paths, for changed APIs, defaults, error behavior, and deprecations. Update affected code and tests together.
+- Before upgrading, read release notes, changelogs, and migration guides across the full version jump. Audit every call site, wrapper, configuration, and indirect integration, including framework usage and affected code paths, for changed APIs, defaults, error behavior, and deprecations. Update affected code and tests together.
 - Verify runtime/framework, peer, and transitive dependency compatibility; inspect manifest and lockfile changes for unintended upgrades. Run focused behavior and integration checks across all affected surfaces to establish compatibility. A successful install or a minor/patch version label is not sufficient evidence that an upgrade is safe.
 
 ## Rails, Validation, and Database Queries
@@ -46,8 +46,8 @@
 ## Tests and Validation
 
 - Add or update meaningful tests for customer-facing behavior and underlying model, service, job, API, or state changes. Cover the intended success path and relevant failures, permissions, and lifecycle transitions; use enough coverage to establish the behavior, not just the implementation shape.
-- For new or changed functionality, map and test every affected surface and consumer, including dashboard, widget/SDKs, APIs, jobs, integrations, real-time events, and OSS/Enterprise paths where relevant. Include shared behavior outside the edited files. Explicitly check whether Super Admin screens, configuration, permissions, or management actions need corresponding changes, and implement and test them when required.
-- For a bug fix, add a focused regression that fails for the original behavior and passes with the fix. For core/Enterprise changes, cover the affected edition paths.
+- For new or changed functionality, map and test every affected surface and consumer, including dashboard, widget/SDKs, APIs, jobs, integrations, real-time events, where relevant. Include shared behavior outside the edited files. Explicitly check whether Super Admin screens, configuration, permissions, or management actions need corresponding changes, and implement and test them when required.
+- For a bug fix, add a focused regression that fails for the original behavior and passes with the fix.
 - Avoid tests that merely repeat migration declarations, configuration, formatting, or other mechanical changes. Test migration/backfill transformations when they carry meaningful data behavior, and verify operational migration safety separately.
 - Run focused specs and linters after code changes. For documentation-only changes, check formatting, links, and the diff. Report checks actually run and any remaining validation gaps.
 - Prefer `let` values and direct per-example setup; introduce custom spec helpers only when they remove meaningful repetition or complexity.
@@ -57,7 +57,7 @@
 ## Code Review Rules
 
 - Apply these checks during implementation and PR review. Report concrete regressions on supported paths, with the trigger, impact, and evidence; distinguish intended behavior from defects. Leave formatting and lint-only findings to CI.
-- Name the affected behavior and trace entry points, source of truth, side effects, and consumers across APIs, jobs, supported clients, and Enterprise overlays.
+- Name the affected behavior and trace entry points, source of truth, side effects, and consumers across APIs, jobs, and supported clients.
 - Inspect unchanged helpers reached by new callers or defaults. Treat valid `false` configuration distinctly from missing values; check repeated reads, cache invalidation, and disabled-feature work.
 - Bound database/Redis work, fanout, retries, scheduled jobs, and lock/connection hold time at representative production scale. Green unit tests or the existence of an index do not establish capacity.
 - Exercise relevant sequences such as failure → success → failure, new events while quota-held, clock boundaries, and rollback with existing state. Assert exact required values, not merely that something changed.
@@ -80,12 +80,27 @@
 - Crowdin-generated sync PRs may update non-English files; do not flag that alone. Verify that product/brand names, OAuth scopes, API values, and other machine-readable identifiers remain unchanged unless an official localized form exists. Keep newly introduced protected terms in the Crowdin glossary as non-translatable.
 - For UI strings that should adapt to branded/self-hosted installations, use `replaceInstallationName` from `shared/composables/useBranding` instead of hardcoded Chatwoot copy.
 
-## Enterprise Compatibility
+## Fork Status and Licensing
 
-- Before changing core logic or public APIs, search both `app/` and `enterprise/` for related implementations. Keep request/response contracts compatible and mirror shared-code renames/moves where needed.
-- Extend existing OSS functionality for Enterprise through modules (`prepend_mod_with` / `include_mod_with`), hooks, flags, or configuration instead of hardcoding plan/instance-specific behavior in OSS. Put Enterprise-exclusive functionality under `enterprise/`.
-- For new endpoints, services, and models, consider the extension points Enterprise needs to avoid hard forks. Put Enterprise specs under `spec/enterprise`, mirroring OSS layout where applicable.
-- Follow the [Enterprise development handbook](https://chatwoot.help/hc/handbook/articles/developing-enterprise-edition-features-38).
+- This is a private fork of Chatwoot Community Edition (MIT). The proprietary `enterprise/` directory and `spec/enterprise` were removed, including from git history. Never restore, copy, or reimplement code from them; the Chatwoot Enterprise License forbids copying and distributing it.
+- Keep `LICENSE` and the Chatwoot Inc. copyright notices intact.
+- Enterprise-gated code paths remain in core (`ChatwootApp.enterprise?`, `prepend_mod_with`, `include_mod_with`). With `enterprise/` absent they are inert; do not add new Enterprise-only branches. Build our own features directly in core.
+- Features that upstream ships only in Enterprise (for example Captain AI, SSO/SAML, SLA, audit logs, custom roles, agent capacity) do not work here. Any equivalent must be written from scratch.
+- Do not use the Chatwoot name or logo to present this product as ours; use `INSTALLATION_NAME` and the branding configuration.
+- Deployments use a Community image built from this repo, never `chatwoot/chatwoot:latest` (that is the Enterprise image).
+
+## TODO
+
+Report these open items whenever the user asks about TODOs.
+
+- [ ] **IMPORTANT: move this repo to its own new remote.** `origin` was removed by the history rewrite. The repo still has no push destination, so nothing is backed up or shared. Create a new private repo (not a GitHub fork), then `git remote add origin <url>` and push. Add `upstream` (`https://github.com/chatwoot/chatwoot.git`) with its push URL disabled only if we want to pull future fixes; note that merging upstream will conflict because history was rewritten. A pre-rewrite backup exists at `~/developer/chatwoot-pre-filter-backup.bundle`; it contains Enterprise code, so never push or share it, and delete it once it is no longer needed.
+- [ ] Rework `.github/workflows/` for the new repo: `publish_foss_docker.yml` still pushes to `chatwoot/chatwoot` on Docker Hub, and other workflows reference Chatwoot's infrastructure and secrets.
+- [ ] Replace `chatwoot/chatwoot:latest` in `docker-compose.production.yaml` with our own image.
+- [ ] Review branding and Chatwoot references (`README.md`, `package.json`, docs, in-app copy) and decide which parts of `INSTALLATION_NAME` branding are enough.
+- [ ] Review telemetry and outbound calls to Chatwoot servers (`lib/chatwoot_hub.rb`: version checks, pricing plan, ping).
+- [ ] Decide whether to drop the leftover `ChatwootApp.enterprise?` branches and `enterprise/` loading hooks (`config/application.rb`, `Rakefile`) after we stop merging upstream.
+- [ ] Adapt the process rules in this file that belong to the Chatwoot team (Linear tickets in PRs, Crowdin, Codex worktree setup).
+- [ ] Run the full lint and spec suite on the stripped repo (not run after the enterprise removal because Ruby tooling was unavailable in the session).
 
 ## AI Models
 
