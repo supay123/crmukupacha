@@ -770,3 +770,32 @@
   value: 'production'
   locked: false
 ## ---- End of mobile incoming-call push ---- ##
+
+## ------ Configs added for Typebot ------ ##
+- name: ENABLE_TYPEBOT_INTEGRATION
+  display_title: 'Enable Typebot'
+  value: false
+  description: 'Show Typebot in the Super Admin navigation and allow Typebot bots'
+  locked: false
+  type: boolean
+- name: TYPEBOT_BUILDER_URL
+  display_title: 'Typebot Builder URL'
+  value: 'http://localhost:8080'
+  description: 'Public URL of the Typebot builder, opened from the Super Admin navigation'
+  locked: false
+- name: TYPEBOT_BUILDER_API_URL
+  display_title: 'Typebot Builder API URL'
+  value: 'http://typebot-builder:3000'
+  description: 'Address Chatwoot uses to reach the Typebot builder API (the internal Docker address)'
+  locked: false
+- name: TYPEBOT_VIEWER_API_URL
+  display_title: 'Typebot Viewer API URL'
+  value: 'http://typebot-viewer:3000'
+  description: 'Address Chatwoot uses to reach the Typebot viewer chat API (the internal Docker address)'
+  locked: false
+- name: TYPEBOT_API_TOKEN
+  display_title: 'Typebot API Token'
+  value:
+  description: 'Token created in Typebot under Settings & Members > My account > API tokens'
+  locked: false
+  type: secret

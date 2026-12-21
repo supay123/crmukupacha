@@ -156,3 +156,9 @@ shopify:
   enabled: true
   icon: 'i-logos-shopify'
   config_key: 'shopify'
+typebot:
+  name: 'Typebot'
+  description: 'Configuration for setting up the Typebot chatbot builder'
+  enabled: true
+  icon: 'i-lucide-workflow'
+  config_key: 'typebot'

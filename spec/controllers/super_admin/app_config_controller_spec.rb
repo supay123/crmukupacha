@@ -20,6 +20,14 @@ RSpec.describe 'Super Admin Application Config API', type: :request do
         expect(response).to have_http_status(:success)
         expect(response.body).to include(config.value)
       end
+
+      it 'shows the Typebot settings page with its fields' do
+        sign_in(super_admin, scope: :super_admin)
+        get '/super_admin/app_config?config=typebot'
+
+        expect(response).to have_http_status(:success)
+        expect(response.body).to include('TYPEBOT_BUILDER_URL', 'TYPEBOT_BUILDER_API_URL', 'TYPEBOT_VIEWER_API_URL', 'TYPEBOT_API_TOKEN')
+      end
     end
   end
 
@@ -55,6 +63,20 @@ RSpec.describe 'Super Admin Application Config API', type: :request do
         expect(flash[:success]).to be_present
         expect(flash[:alert]).to be_blank
         expect(flash[:notice]).to be_blank
+      end
+
+      it 'saves the Typebot settings and ignores keys outside the Typebot page' do
+        sign_in(super_admin, scope: :super_admin)
+
+        post '/super_admin/app_config?config=typebot',
+             params: { app_config: { ENABLE_TYPEBOT_INTEGRATION: 'true', TYPEBOT_BUILDER_URL: 'https://typebot.example.com',
+                                     TYPEBOT_API_TOKEN: 'typebot-token', FB_APP_ID: 'ignored' } }
+
+        expect(response).to redirect_to(super_admin_app_config_path(config: 'typebot'))
+        expect(GlobalConfig.get_value('TYPEBOT_BUILDER_URL')).to eq('https://typebot.example.com')
+        expect(GlobalConfig.get_value('TYPEBOT_API_TOKEN')).to eq('typebot-token')
+        expect(GlobalConfig.get('ENABLE_TYPEBOT_INTEGRATION')['ENABLE_TYPEBOT_INTEGRATION']).to be(true)
+        expect(GlobalConfig.get_value('FB_APP_ID')).not_to eq('ignored')
       end
 
       it 'rejects invalid Shopify Partner configuration before persisting any submitted value' do

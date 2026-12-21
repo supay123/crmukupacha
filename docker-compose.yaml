@@ -1,5 +1,19 @@
 version: '3'
 
+x-typebot-common: &typebot-common
+  restart: always
+  depends_on:
+    typebot-db-init:
+      condition: service_completed_successfully
+  environment:
+    - DATABASE_URL=postgresql://typebot:${TYPEBOT_DB_PASSWORD:?set TYPEBOT_DB_PASSWORD in .env}@postgres:5432/typebot
+    - ENCRYPTION_SECRET=${TYPEBOT_ENCRYPTION_SECRET:?set TYPEBOT_ENCRYPTION_SECRET in .env}
+    - NEXTAUTH_URL=${TYPEBOT_BUILDER_URL:-http://localhost:8080}
+    - NEXT_PUBLIC_VIEWER_URL=${TYPEBOT_VIEWER_URL:-http://127.0.0.1:8081}
+    - ADMIN_EMAIL=${TYPEBOT_ADMIN_EMAIL:-typebot-admin@chatwoot.local}
+    - DISABLE_SIGNUP=true
+    - NODE_OPTIONS=--no-node-snapshot
+
 services:
   base: &base
     build:
@@ -93,6 +107,36 @@ services:
       - POSTGRES_DB=chatwoot
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  typebot-db-init:
+    image: pgvector/pgvector:pg16
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - PGPASSWORD=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      - TYPEBOT_DB_PASSWORD=${TYPEBOT_DB_PASSWORD:?set TYPEBOT_DB_PASSWORD in .env}
+    volumes:
+      - ./docker/entrypoints/typebot-db-init.sh:/typebot-db-init.sh:ro
+    entrypoint: ["sh", "/typebot-db-init.sh"]
+    restart: "no"
+
+  typebot-builder:
+    <<: *typebot-common
+    image: baptistearno/typebot-builder:3.19.1
+    ports:
+      - "8080:3000"
+
+  typebot-viewer:
+    <<: *typebot-common
+    image: baptistearno/typebot-viewer:3.19.1
+    ports:
+      - "8081:3000"
 
   redis:
     image: redis:alpine

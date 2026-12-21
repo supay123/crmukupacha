@@ -1048,6 +1048,7 @@ en:
       instance_health: 'Instance Health'
       user_diagnostics: 'User Diagnostics'
       sidekiq_dashboard: 'Sidekiq Dashboard'
+      typebot: 'Typebot'
       tabs:
         agent_bots: 'Bots'
         platform_apps: 'Apps'
