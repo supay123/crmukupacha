@@ -775,7 +775,7 @@
 - name: ENABLE_TYPEBOT_INTEGRATION
   display_title: 'Enable Typebot'
   value: false
-  description: 'Show Typebot in the Super Admin navigation and allow Typebot bots'
+  description: 'Show Typebot in the Super Admin navigation'
   locked: false
   type: boolean
 - name: TYPEBOT_BUILDER_URL

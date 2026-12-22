@@ -300,6 +300,7 @@ en:
       invalid_api_key: 'OpenAI API key is invalid or revoked. Please check your key in your OpenAI dashboard.'
     inboxes:
       bot_provider_conflict: 'Disconnect %{current_provider} before connecting %{requested_provider}'
+      typebot_access_missing: 'This Typebot bot is not available to this account'
       portal:
         password_protected: cannot be password protected
       imap:
@@ -893,10 +894,26 @@ en:
       subscribe: 'Subscribe to release notes, newsletters & product feedback surveys.'
       submit: 'Finish Setup'
 
+  activerecord:
+    attributes:
+      typebot_bot:
+        typebot_id: 'Typebot flow'
+        accessible_accounts: 'Accounts with access'
+        assign_to_all_accounts: 'Give access to all existing accounts'
+        auto_assign_new_accounts: 'Give access to accounts created from now on'
   super_admin:
     billing:
       past_due: Your installation payment is past due. Update your payment method or pay the outstanding invoice to avoid subscription cancellation.
       resolve_payment: Resolve payment
+    typebot_bots:
+      no_accounts: 'No account can use this bot yet'
+      form:
+        flow_prompt: 'Select a published flow'
+        flow_hint: 'Only flows published in Typebot are listed. Changes you make to the flow in Typebot reach every account that uses this bot once you publish them.'
+        accounts_hint:
+          zero: 'Accounts that can use this bot in their inboxes. Hold Ctrl or Cmd to select several.'
+          one: 'This bot is shared with 1 account. Changes to its flow affect that account.'
+          other: 'This bot is shared with %{count} accounts. Changes to its flow affect all of them.'
     account_suspension:
       categories:
         spam: 'Spam'
@@ -1051,6 +1068,7 @@ en:
       typebot: 'Typebot'
       tabs:
         agent_bots: 'Bots'
+        typebot_bots: 'Typebot bots'
         platform_apps: 'Apps'
         platform_banners: 'Banners'
       settings_groups:

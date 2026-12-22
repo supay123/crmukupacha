@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_21_022405) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_22_022031) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -116,6 +116,15 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_21_022405) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "agent_bot_accesses", force: :cascade do |t|
+    t.bigint "agent_bot_id", null: false
+    t.bigint "account_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_agent_bot_accesses_on_account_id"
+    t.index ["agent_bot_id", "account_id"], name: "index_agent_bot_accesses_on_agent_bot_id_and_account_id", unique: true
   end
 
   create_table "agent_bot_inboxes", force: :cascade do |t|

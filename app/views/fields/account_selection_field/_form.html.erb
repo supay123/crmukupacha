@@ -1,0 +1,9 @@
+<%= render "field", f: f, field: field, attribute: field.attribute do %>
+  <%= f.select(
+        field.attribute_key,
+        options_for_select(field.account_options, field.selected_ids),
+        {},
+        multiple: true, size: 8, class: ui(:input)
+      ) %>
+  <p class="mt-1 text-label-small text-n-slate-11"><%= t("super_admin.typebot_bots.form.accounts_hint", count: field.selected_ids.size) %></p>
+<% end %>

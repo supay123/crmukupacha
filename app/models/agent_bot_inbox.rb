@@ -15,6 +15,7 @@ class AgentBotInbox < ApplicationRecord
   validates :inbox_id, presence: true
   validates :agent_bot_id, presence: true
   validate :ensure_exclusive_bot_provider, if: :active?
+  validate :ensure_typebot_access
   before_validation :ensure_account_id
 
   belongs_to :inbox
@@ -27,6 +28,13 @@ class AgentBotInbox < ApplicationRecord
   def ensure_exclusive_bot_provider
     provider = inbox&.conflicting_bot_provider(:agent_bot)
     errors.add(:base, I18n.t('errors.inboxes.bot_provider_conflict', current_provider: provider, requested_provider: 'Agent Bot')) if provider
+  end
+
+  def ensure_typebot_access
+    return unless agent_bot&.typebot?
+    return if inbox && AgentBotAccess.exists?(agent_bot_id: agent_bot_id, account_id: inbox.account_id)
+
+    errors.add(:agent_bot, I18n.t('errors.inboxes.typebot_access_missing'))
   end
 
   def ensure_account_id
