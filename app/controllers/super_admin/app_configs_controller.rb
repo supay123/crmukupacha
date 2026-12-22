@@ -38,14 +38,8 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
 
   def create
     errors = shopify_partner_config_errors + stripe_config_errors
-    params['app_config'].each do |key, value|
-      break if errors.any?
-      next unless @allowed_configs.include?(key)
-
-      i = InstallationConfig.where(name: key).first_or_create(value: value, locked: false)
-      i.value = value
-      errors.concat(i.errors.full_messages) unless i.save
-    end
+    errors = save_app_configs if errors.empty?
+    errors = typebot_client_errors if errors.empty?
 
     redirect_to super_admin_app_config_path(config: @config), flash: errors.any? ? { alert: errors.join(', ') } : success_flash
   end
@@ -58,6 +52,28 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
     values = InstallationConfig.where(name: @allowed_configs).to_h { |config| [config.name, config.value] }
     values.merge!(params.fetch('app_config', {}).permit(*@allowed_configs).to_h)
     Integrations::Stripe::Oauth.configuration_errors(url: values['STRIPE_APP_AUTHORIZE_URL'], key: values['STRIPE_APP_SECRET_KEY'])
+  end
+
+  def save_app_configs
+    errors = []
+    params['app_config'].each do |key, value|
+      break if errors.any?
+      next unless @allowed_configs.include?(key)
+
+      i = InstallationConfig.where(name: key).first_or_create(value: value, locked: false)
+      i.value = value
+      errors.concat(i.errors.full_messages) unless i.save
+    end
+    errors
+  end
+
+  def typebot_client_errors
+    return [] unless @config == 'typebot'
+
+    Typebot::OidcClient.sync!
+    []
+  rescue KeyError, ActiveRecord::RecordInvalid => e
+    [e.message]
   end
 
   def set_config

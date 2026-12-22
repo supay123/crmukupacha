@@ -193,6 +193,9 @@ gem 'omniauth', '>= 2.1.2'
 gem 'omniauth-saml'
 gem 'omniauth-google-oauth2', '>= 1.1.3'
 gem 'omniauth-rails_csrf_protection', '~> 1.0', '>= 1.0.2'
+# OAuth2/OpenID Connect provider: lets Typebot sign Super Admins in through Chatwoot
+gem 'doorkeeper', '~> 5.9'
+gem 'doorkeeper-openid_connect', '~> 2.1'
 
 ## Gems for reponse bot
 # adds cosine similarity to postgres using vector extension

@@ -79,6 +79,28 @@ RSpec.describe 'Super Admin Application Config API', type: :request do
         expect(GlobalConfig.get_value('FB_APP_ID')).not_to eq('ignored')
       end
 
+      it 'registers Typebot as the OpenID Connect client when its settings are saved' do
+        sign_in(super_admin, scope: :super_admin)
+
+        with_modified_env(TYPEBOT_OIDC_CLIENT_SECRET: 'client-secret') do
+          post '/super_admin/app_config?config=typebot', params: { app_config: { TYPEBOT_BUILDER_URL: 'https://typebot.example.com' } }
+        end
+
+        expect(flash[:alert]).to be_blank
+        expect(Doorkeeper::Application.find_by!(uid: 'typebot').redirect_uri).to eq('https://typebot.example.com/api/auth/callback/custom-oauth')
+      end
+
+      it 'tells the Super Admin when the Typebot client secret is not configured' do
+        sign_in(super_admin, scope: :super_admin)
+
+        with_modified_env(TYPEBOT_OIDC_CLIENT_SECRET: nil) do
+          post '/super_admin/app_config?config=typebot', params: { app_config: { TYPEBOT_BUILDER_URL: 'https://typebot.example.com' } }
+        end
+
+        expect(flash[:alert]).to include('TYPEBOT_OIDC_CLIENT_SECRET')
+        expect(Doorkeeper::Application.find_by(uid: 'typebot')).to be_nil
+      end
+
       it 'rejects invalid Shopify Partner configuration before persisting any submitted value' do
         create(:installation_config, name: 'SHOPIFY_PARTNER_ORGANIZATION_ID', value: '123', locked: false)
         sign_in(super_admin, scope: :super_admin)
