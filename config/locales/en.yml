@@ -444,6 +444,9 @@ en:
     attachment: 'Attachment'
     no_content: 'No content'
   conversations:
+    typebot:
+      text_only: 'I can only read text messages. Please write your message.'
+      choose_option: 'Please choose an option'
     captain:
       handoff: 'Transferring to another agent for further assistance.'
     messages:
@@ -909,7 +912,7 @@ en:
       no_accounts: 'No account can use this bot yet'
       form:
         flow_prompt: 'Select a published flow'
-        flow_hint: 'Only flows published in Typebot are listed. Changes you make to the flow in Typebot reach every account that uses this bot once you publish them.'
+        flow_hint: 'Only flows published in Typebot are listed. Changes you make to the flow in Typebot reach every account that uses this bot once you publish them. The flow can use the variables chatwoot_contact_name, chatwoot_contact_email, chatwoot_contact_phone, chatwoot_conversation_id, chatwoot_account_id, chatwoot_inbox_id and chatwoot_first_message. A flow that ends hands the conversation to the agents; end it with a Redirect block to chatwoot://handoff to hand over earlier, or chatwoot://resolve to resolve the conversation.'
         accounts_hint:
           zero: 'Accounts that can use this bot in their inboxes. Hold Ctrl or Cmd to select several.'
           one: 'This bot is shared with 1 account. Changes to its flow affect that account.'

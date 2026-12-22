@@ -488,7 +488,7 @@ class Message < ApplicationRecord
   end
 
   def mark_pending_conversation_as_open_for_human_response
-    return unless captain_pending_conversation?
+    return unless captain_pending_conversation? || typebot_pending_conversation?
     return unless human_response?
     return if private?
 
@@ -497,6 +497,11 @@ class Message < ApplicationRecord
 
   def captain_pending_conversation?
     false
+  end
+
+  # An agent who answers a conversation a Typebot bot is serving takes it over, so the bot stops answering.
+  def typebot_pending_conversation?
+    conversation.pending? && conversation.inbox.agent_bot_inbox&.active? && conversation.inbox.agent_bot.typebot?
   end
 
   def reopen_resolved_conversation

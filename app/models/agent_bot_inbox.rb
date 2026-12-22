@@ -17,6 +17,7 @@ class AgentBotInbox < ApplicationRecord
   validate :ensure_exclusive_bot_provider, if: :active?
   validate :ensure_typebot_access
   before_validation :ensure_account_id
+  after_destroy_commit :release_typebot_conversations, if: -> { agent_bot&.typebot? }
 
   belongs_to :inbox
   belongs_to :agent_bot
@@ -35,6 +36,10 @@ class AgentBotInbox < ApplicationRecord
     return if inbox && AgentBotAccess.exists?(agent_bot_id: agent_bot_id, account_id: inbox.account_id)
 
     errors.add(:agent_bot, I18n.t('errors.inboxes.typebot_access_missing'))
+  end
+
+  def release_typebot_conversations
+    Typebot::ReleaseConversationsJob.perform_later(agent_bot_id, inbox_id)
   end
 
   def ensure_account_id

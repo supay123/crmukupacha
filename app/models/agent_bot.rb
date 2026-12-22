@@ -44,6 +44,7 @@ class AgentBot < ApplicationRecord
   has_many :messages, as: :sender, dependent: :nullify
   has_many :platform_app_permissibles, as: :permissible, dependent: :destroy
   has_many :agent_bot_accesses, dependent: :destroy_async
+  has_many :typebot_sessions, dependent: :destroy_async
   has_many :accessible_accounts, through: :agent_bot_accesses, source: :account, dependent: :destroy
   has_many :assigned_conversations, class_name: 'Conversation',
                                     foreign_key: :assignee_agent_bot_id,

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_22_022031) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_22_170025) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -1900,6 +1900,17 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_22_022031) do
     t.string "icon_color", default: ""
     t.index ["account_id"], name: "index_teams_on_account_id"
     t.index ["name", "account_id"], name: "index_teams_on_name_and_account_id", unique: true
+  end
+
+  create_table "typebot_sessions", force: :cascade do |t|
+    t.bigint "conversation_id", null: false
+    t.bigint "agent_bot_id", null: false
+    t.string "session_id", null: false
+    t.bigint "last_message_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["agent_bot_id"], name: "index_typebot_sessions_on_agent_bot_id"
+    t.index ["conversation_id"], name: "index_typebot_sessions_on_conversation_id", unique: true
   end
 
   create_table "user_sessions", force: :cascade do |t|
