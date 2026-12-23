@@ -2449,11 +2449,15 @@
           },
           "bot_type": {
             "type": "string",
-            "description": "The type of the bot"
+            "enum": [
+              "webhook",
+              "typebot"
+            ],
+            "description": "The type of the bot. A `typebot` bot is shared by the installation with the accounts it was granted to, so it can be listed and assigned to an inbox but not edited or deleted from the account"
           },
           "bot_config": {
             "type": "object",
-            "description": "The configuration of the bot"
+            "description": "The configuration of the bot. Not returned for `typebot` bots"
           },
           "account_id": {
             "type": "number",
@@ -2465,7 +2469,7 @@
           },
           "system_bot": {
             "type": "boolean",
-            "description": "Whether the bot is a system bot"
+            "description": "Whether the bot belongs to the installation instead of the account. Shared `typebot` bots are system bots"
           }
         }
       },
@@ -3731,7 +3735,7 @@
           },
           "bot_type": {
             "type": "integer",
-            "description": "The type of the bot (0 for webhook)",
+            "description": "The type of the bot (0 for webhook). Typebot bots (1) are managed by the Super Admin and cannot be created or changed here",
             "example": 0
           },
           "bot_config": {

@@ -27,6 +27,18 @@ RSpec.describe 'Agent Bot API', type: :request do
         expect(names).to include(shared_bot.name)
         expect(names).not_to include(private_bot.name)
       end
+
+      it 'shows a shared Typebot bot as a read-only system bot without its flow or any credential' do
+        shared_bot = create(:agent_bot, :typebot, name: 'Shared typebot')
+        AgentBotAccess.create!(agent_bot: shared_bot, account: account)
+
+        get "/api/v1/accounts/#{account.id}/agent_bots", headers: admin.create_new_auth_token, as: :json
+
+        bot = response.parsed_body.find { |entry| entry['id'] == shared_bot.id }
+        expect(bot).to include('bot_type' => 'typebot', 'system_bot' => true)
+        expect(bot.keys).not_to include('bot_config', 'access_token', 'secret', 'outgoing_url')
+        expect(response.body).not_to include(shared_bot.access_token.token)
+      end
     end
 
     context 'when it is an authenticated agent' do
