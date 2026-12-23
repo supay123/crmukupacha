@@ -1,0 +1,11 @@
+{$CHATWOOT_HOST} {
+	reverse_proxy rails:3000
+}
+
+{$TYPEBOT_BUILDER_HOST} {
+	reverse_proxy typebot-builder:3000
+}
+
+{$TYPEBOT_VIEWER_HOST} {
+	reverse_proxy typebot-viewer:3000
+}

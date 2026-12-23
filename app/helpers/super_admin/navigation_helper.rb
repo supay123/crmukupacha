@@ -3,6 +3,7 @@ module SuperAdmin::NavigationHelper
     'accounts' => 'i-lucide-building-2',
     'users' => 'i-lucide-users',
     'agent_bots' => 'i-lucide-bot',
+    'typebot_bots' => 'i-lucide-workflow',
     'platform_apps' => 'i-lucide-blocks',
     'platform_banners' => 'i-lucide-megaphone'
   }.freeze
@@ -16,6 +17,7 @@ module SuperAdmin::NavigationHelper
   # Names short enough to sit under an icon in that tab bar.
   TAB_LABELS = {
     'agent_bots' => 'super_admin.navigation.tabs.agent_bots',
+    'typebot_bots' => 'super_admin.navigation.tabs.typebot_bots',
     'platform_apps' => 'super_admin.navigation.tabs.platform_apps',
     'platform_banners' => 'super_admin.navigation.tabs.platform_banners'
   }.freeze
@@ -25,7 +27,7 @@ module SuperAdmin::NavigationHelper
     'super_admin.navigation.settings_groups.product' => %w[saml custom_branding captain],
     'super_admin.navigation.settings_groups.channels' => %w[email messenger instagram tiktok],
     'super_admin.navigation.settings_groups.authentication' => %w[google microsoft],
-    'super_admin.navigation.settings_groups.integrations' => %w[stripe linear notion slack whatsapp_embedded shopify]
+    'super_admin.navigation.settings_groups.integrations' => %w[stripe linear notion slack whatsapp_embedded shopify typebot]
   }.freeze
 
   def settings_open?
@@ -58,6 +60,7 @@ module SuperAdmin::NavigationHelper
       { label: t('super_admin.navigation.dashboard'), url: super_admin_root_path, icon: 'i-lucide-layout-dashboard',
         active: current_page?(super_admin_root_path), pinned: true },
       *resource_nav_items,
+      *typebot_nav_items,
       { label: t('super_admin.navigation.settings'), url: super_admin_settings_path, icon: 'i-lucide-settings', active: settings_open?,
         pinned: true, group: instance },
       { label: t('super_admin.navigation.monitor'), url: super_admin_instance_status_path, icon: 'i-lucide-activity', active: monitor_open?,

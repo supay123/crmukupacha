@@ -30,11 +30,13 @@
 #  index_messages_on_account_id_and_inbox_id            (account_id,inbox_id)
 #  index_messages_on_additional_attributes_campaign_id  (((additional_attributes -> 'campaign_id'::text))) USING gin
 #  index_messages_on_content                            (content) USING gin
+#  index_messages_on_conv_account_created_desc          (conversation_id,account_id,created_at DESC)
 #  index_messages_on_conversation_account_type_created  (conversation_id,account_id,message_type,created_at)
 #  index_messages_on_conversation_id                    (conversation_id)
 #  index_messages_on_created_at                         (created_at)
 #  index_messages_on_inbox_id                           (inbox_id)
 #  index_messages_on_sender_and_created                 (sender_type,sender_id,created_at)
+#  index_messages_on_sender_type_and_sender_id          (sender_type,sender_id)
 #  index_messages_on_source_id                          (source_id)
 #
 
@@ -486,7 +488,7 @@ class Message < ApplicationRecord
   end
 
   def mark_pending_conversation_as_open_for_human_response
-    return unless captain_pending_conversation?
+    return unless captain_pending_conversation? || typebot_pending_conversation?
     return unless human_response?
     return if private?
 
@@ -495,6 +497,11 @@ class Message < ApplicationRecord
 
   def captain_pending_conversation?
     false
+  end
+
+  # An agent who answers a conversation a Typebot bot is serving takes it over, so the bot stops answering.
+  def typebot_pending_conversation?
+    conversation.pending? && conversation.inbox.agent_bot_inbox&.active? && conversation.inbox.agent_bot.typebot?
   end
 
   def reopen_resolved_conversation

@@ -22,7 +22,7 @@ properties:
     example: https://example.com/avatar.png
   bot_type:
     type: integer
-    description: The type of the bot (0 for webhook)
+    description: The type of the bot (0 for webhook). Typebot bots (1) are managed by the Super Admin and cannot be created or changed here
     example: 0
   bot_config:
     type: object

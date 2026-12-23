@@ -22,6 +22,8 @@ const MODAL_TYPES = {
   EDIT: 'edit',
 };
 
+const TYPEBOT_BOT_TYPE = 'typebot';
+
 const store = useStore();
 const { t } = useI18n();
 
@@ -50,6 +52,12 @@ const filteredAgentBots = computed(() => {
   if (!query) return agentBots.value;
   return picoSearch(agentBots.value, query, ['name', 'description']);
 });
+
+// Bots without an account are shared by the installation; Typebot bots say so, since the Super Admin manages them.
+const sharedBotBadge = bot =>
+  bot.bot_type === TYPEBOT_BOT_TYPE
+    ? t('AGENT_BOTS.TYPEBOT_BOT_BADGE')
+    : t('AGENT_BOTS.GLOBAL_BOT_BADGE');
 
 const openAddModal = () => {
   modalType.value = MODAL_TYPES.CREATE;
@@ -149,7 +157,7 @@ onMounted(() => {
                         v-if="bot.system_bot"
                         class="text-xs text-n-slate-12 bg-n-blue-5 rounded-md py-0.5 px-1 flex-shrink-0"
                       >
-                        {{ $t('AGENT_BOTS.GLOBAL_BOT_BADGE') }}
+                        {{ sharedBotBadge(bot) }}
                       </span>
                     </div>
                     <span class="text-body-main text-n-slate-11 block truncate">

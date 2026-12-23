@@ -15,6 +15,32 @@ RSpec.describe 'Agent Bot API', type: :request do
       end
     end
 
+    context 'when Typebot bots exist' do
+      it 'lists only the Typebot bots shared with the account' do
+        shared_bot = create(:agent_bot, :typebot, name: 'Shared typebot')
+        private_bot = create(:agent_bot, :typebot, name: 'Private typebot')
+        AgentBotAccess.create!(agent_bot: shared_bot, account: account)
+
+        get "/api/v1/accounts/#{account.id}/agent_bots", headers: agent.create_new_auth_token, as: :json
+
+        names = response.parsed_body.pluck('name')
+        expect(names).to include(shared_bot.name)
+        expect(names).not_to include(private_bot.name)
+      end
+
+      it 'shows a shared Typebot bot as a read-only system bot without its flow or any credential' do
+        shared_bot = create(:agent_bot, :typebot, name: 'Shared typebot')
+        AgentBotAccess.create!(agent_bot: shared_bot, account: account)
+
+        get "/api/v1/accounts/#{account.id}/agent_bots", headers: admin.create_new_auth_token, as: :json
+
+        bot = response.parsed_body.find { |entry| entry['id'] == shared_bot.id }
+        expect(bot).to include('bot_type' => 'typebot', 'system_bot' => true)
+        expect(bot.keys).not_to include('bot_config', 'access_token', 'secret', 'outgoing_url')
+        expect(response.body).not_to include(shared_bot.access_token.token)
+      end
+    end
+
     context 'when it is an authenticated agent' do
       it 'returns all the agent_bots in account along with global agent bots' do
         global_bot = create(:agent_bot)
@@ -151,6 +177,35 @@ RSpec.describe 'Agent Bot API', type: :request do
         end.not_to change(AgentBot, :count)
 
         expect(response).to have_http_status(:unauthorized)
+      end
+
+      it 'does not let an account create a Typebot bot' do
+        expect do
+          post "/api/v1/accounts/#{account.id}/agent_bots", headers: admin.create_new_auth_token,
+                                                            params: { name: 'mine', bot_type: 'typebot', bot_config: { typebot_id: 'flow-1' } }
+        end.not_to change(AgentBot, :count)
+
+        expect(response).to have_http_status(:unprocessable_entity)
+      end
+
+      it 'does not let an account turn its bot into a Typebot bot' do
+        patch "/api/v1/accounts/#{account.id}/agent_bots/#{agent_bot.id}",
+              headers: admin.create_new_auth_token, params: { bot_type: 'typebot', bot_config: { typebot_id: 'flow-1' } }
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(agent_bot.reload).to be_webhook
+      end
+
+      it 'does not let an account edit or delete a shared Typebot bot' do
+        shared_bot = create(:agent_bot, :typebot)
+        AgentBotAccess.create!(agent_bot: shared_bot, account: account)
+
+        patch "/api/v1/accounts/#{account.id}/agent_bots/#{shared_bot.id}", headers: admin.create_new_auth_token, params: { name: 'hijacked' }
+        expect(response).to have_http_status(:not_found)
+
+        delete "/api/v1/accounts/#{account.id}/agent_bots/#{shared_bot.id}", headers: admin.create_new_auth_token
+        expect(response).to have_http_status(:not_found)
+        expect(shared_bot.reload.name).not_to eq('hijacked')
       end
     end
   end
