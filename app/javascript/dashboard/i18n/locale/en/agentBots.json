@@ -9,6 +9,7 @@
     "NO_RESULTS": "No bots found matching your search",
     "GLOBAL_BOT": "System bot",
     "GLOBAL_BOT_BADGE": "System",
+    "TYPEBOT_BOT_BADGE": "Typebot",
     "AVATAR": {
       "SUCCESS_DELETE": "Bot avatar deleted successfully",
       "ERROR_DELETE": "Error deleting bot avatar, please try again"

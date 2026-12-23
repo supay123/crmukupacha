@@ -202,4 +202,59 @@ describe AgentBotListener do
       end
     end
   end
+
+  describe 'Typebot bots' do
+    let(:typebot) { create(:agent_bot, :typebot) }
+    let(:incoming) { create(:message, message_type: 'incoming', account: account, inbox: inbox, conversation: conversation) }
+
+    before do
+      create(:installation_config, name: 'ENABLE_TYPEBOT_INTEGRATION', value: true, locked: false)
+      GlobalConfig.clear_cache
+      AgentBotAccess.create!(agent_bot: typebot, account: account)
+      create(:agent_bot_inbox, inbox: inbox, agent_bot: typebot)
+    end
+
+    it 'answers a new customer message through the Typebot job instead of a webhook' do
+      event = Events::Base.new('message.created', Time.zone.now, message: incoming)
+
+      expect { listener.message_created(event) }.to have_enqueued_job(Typebot::ProcessMessageJob).with(incoming.id)
+      expect(AgentBots::WebhookJob).not_to have_been_enqueued
+    end
+
+    it 'does not answer edits of a message' do
+      event = Events::Base.new('message.updated', Time.zone.now, message: incoming)
+
+      expect { listener.message_updated(event) }.not_to have_enqueued_job(Typebot::ProcessMessageJob)
+    end
+
+    it 'does nothing while the integration is turned off' do
+      InstallationConfig.find_by!(name: 'ENABLE_TYPEBOT_INTEGRATION').update!(value: false)
+      GlobalConfig.clear_cache
+      event = Events::Base.new('message.created', Time.zone.now, message: incoming)
+
+      expect { listener.message_created(event) }.not_to have_enqueued_job(Typebot::ProcessMessageJob)
+    end
+
+    context 'when the conversation status changes' do
+      let(:event) { Events::Base.new('conversation.status_changed', Time.zone.now, conversation: conversation, changed_attributes: {}) }
+
+      before { TypebotSession.create!(conversation: conversation, agent_bot: typebot, session_id: 'session-1') }
+
+      it 'drops the session once the conversation is no longer pending, so the flow starts over next time' do
+        conversation.update!(status: :open)
+
+        listener.conversation_status_changed(event)
+
+        expect(TypebotSession.exists?(conversation_id: conversation.id)).to be(false)
+      end
+
+      it 'keeps the session while the conversation stays with the bot' do
+        conversation.update!(status: :pending)
+
+        listener.conversation_status_changed(event)
+
+        expect(TypebotSession.exists?(conversation_id: conversation.id)).to be(true)
+      end
+    end
+  end
 end

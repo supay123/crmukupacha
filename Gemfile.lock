@@ -175,7 +175,7 @@ GEM
     crack (1.0.0)
       bigdecimal
       rexml
-    crass (1.0.8)
+    crass (1.0.10)
     cronex (0.15.0)
       tzinfo
       unicode (>= 0.4.4.5)
@@ -225,6 +225,11 @@ GEM
     docile (1.4.1)
     domain_name (0.5.20190701)
       unf (>= 0.0.5, < 1.0.0)
+    doorkeeper (5.9.10)
+      railties (>= 5)
+    doorkeeper-openid_connect (2.1.1)
+      doorkeeper (>= 5.5, < 7.0)
+      jwt (>= 2.5)
     dotenv (3.1.2)
     dotenv-rails (3.1.2)
       dotenv (= 3.1.2)
@@ -600,10 +605,9 @@ GEM
       rack (>= 1.2, < 4)
       snaky_hash (~> 2.0, >= 2.0.9)
       version_gem (~> 1.1, >= 1.1.17)
-    oj (3.17.3)
+    oj (3.17.8)
       bigdecimal (>= 3.0)
-      ostruct (>= 0.2)
-    omniauth (2.4.1)
+    omniauth (2.4.3)
       hashie (>= 3.5.2)
       logger
       rack (>= 2.2.8)
@@ -677,8 +681,8 @@ GEM
       rack (< 4)
     rack-cors (2.0.0)
       rack (>= 2.0.0)
-    rack-mini-profiler (4.0.1)
-      rack (>= 1.2.0)
+    rack-mini-profiler (5.0.2)
+      rack (>= 2.1.0)
     rack-protection (4.2.2)
       base64 (>= 0.1.0)
       logger (>= 1.6.0)
@@ -845,7 +849,7 @@ GEM
     ruby_parser (3.22.0)
       racc (~> 1.5)
       sexp_processor (~> 4.16)
-    rubyzip (3.7.0)
+    rubyzip (3.9.0)
     sass (3.7.4)
       sass-listen (~> 4.0.0)
     sass-listen (4.0.0)
@@ -1056,6 +1060,8 @@ DEPENDENCIES
   devise-secure_password (= 2.2.1)
   devise-two-factor (>= 5.0.0)
   devise_token_auth (>= 1.2.3)
+  doorkeeper (~> 5.9)
+  doorkeeper-openid_connect (~> 2.1)
   dotenv-rails (>= 3.0.0)
   down
   elastic-apm

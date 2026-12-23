@@ -269,6 +269,18 @@ RSpec.describe Account do
     end
   end
 
+  context 'when a Typebot bot is flagged for new accounts' do
+    let!(:flagged_bot) { create(:agent_bot, :typebot, bot_config: { 'typebot_id' => 'flow-1', 'auto_assign_new_accounts' => true }) }
+    let!(:manual_bot) { create(:agent_bot, :typebot) }
+
+    it 'gives every account created afterwards access to it' do
+      account = create(:account)
+
+      expect(account.agent_bot_accesses.pluck(:agent_bot_id)).to eq([flagged_bot.id])
+      expect(AgentBot.accessible_to(account)).not_to include(manual_bot)
+    end
+  end
+
   context 'when after_destroy is called' do
     it 'conv_dpid_seq and camp_dpid_seq_ are deleted' do
       account = create(:account)

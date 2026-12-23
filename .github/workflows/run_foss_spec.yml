@@ -1,12 +1,11 @@
-name: Run Chatwoot CE spec
+name: CI
 permissions:
   contents: read
 on:
-  push:
+  pull_request:
     branches:
       - develop
       - master
-  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -18,6 +17,11 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/rubocop_cache
+          key: rubocop-${{ runner.os }}-${{ hashFiles('.rubocop.yml', 'Gemfile.lock') }}-${{ github.sha }}
+          restore-keys: rubocop-${{ runner.os }}-${{ hashFiles('.rubocop.yml', 'Gemfile.lock') }}-
       - name: Run Rubocop
         run: bundle exec rubocop --parallel
 
@@ -121,11 +125,6 @@ jobs:
       - name: Install libvips
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libvips42t64
 
-      - name: Strip enterprise code
-        run: |
-          rm -rf enterprise
-          rm -rf spec/enterprise
-
       - name: Create database
         run: bundle exec rake db:create
 
@@ -165,3 +164,59 @@ jobs:
         with:
           name: rails-log-folder-${{ matrix.ci_node_index }}
           path: log
+
+  # Builds the production image and checks that the whole production stack boots and stays up.
+  compose-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      COMPOSE_FILE: docker-compose.production.yaml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build production image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          load: true
+          tags: crmukupacha:ci
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,mode=max,scope=app,ignore-error=true
+      - name: Write CI environment file
+        run: |
+          cat > .env <<EOF
+          COMPOSE_FILE=docker-compose.production.yaml
+          APP_IMAGE=crmukupacha:ci
+          CHATWOOT_HOST=crm.ci.test
+          TYPEBOT_BUILDER_HOST=bots.ci.test
+          TYPEBOT_VIEWER_HOST=viewer.ci.test
+          SECRET_KEY_BASE=$(openssl rand -hex 64)
+          POSTGRES_HOST=postgres
+          POSTGRES_USERNAME=postgres
+          POSTGRES_DATABASE=chatwoot
+          POSTGRES_PASSWORD=$(openssl rand -hex 16)
+          REDIS_PASSWORD=$(openssl rand -hex 16)
+          TYPEBOT_DB_PASSWORD=$(openssl rand -hex 16)
+          TYPEBOT_ENCRYPTION_SECRET=$(openssl rand -hex 16)
+          TYPEBOT_OIDC_CLIENT_SECRET=$(openssl rand -hex 32)
+          TYPEBOT_OIDC_SIGNING_KEY=$(openssl genrsa 2048 2>/dev/null | base64 -w0)
+          EOF
+      - name: Start the stack
+        run: docker compose up -d rails sidekiq typebot-builder typebot-viewer
+      - name: Wait for Rails
+        run: deploy/wait_for_healthy.sh rails 420
+      - name: Check that no service crashed
+        run: |
+          sleep 30
+          for service in rails sidekiq typebot-builder typebot-viewer postgres redis; do
+            running=$(docker inspect -f '{{.State.Running}}' "$(docker compose ps -q "$service")")
+            if [ "$running" != "true" ]; then
+              echo "$service is not running" >&2
+              docker compose logs --tail=100 "$service" >&2
+              exit 1
+            fi
+          done
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --tail=200

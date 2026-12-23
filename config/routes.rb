@@ -1,4 +1,9 @@
 Rails.application.routes.draw do
+  # Typebot signs Super Admins in through Chatwoot (OpenID Connect); Doorkeeper's own admin screens stay off.
+  use_doorkeeper do
+    skip_controllers :applications, :authorized_applications
+  end
+  use_doorkeeper_openid_connect
   # AUTH STARTS
   mount_devise_token_auth_for 'User', at: 'auth', controllers: {
     confirmations: 'devise_overrides/confirmations',
@@ -849,6 +854,9 @@ Rails.application.routes.draw do
       resources :access_tokens, only: [:index, :show]
       resources :installation_configs, only: [:index, :new, :create, :show, :edit, :update]
       resources :agent_bots, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
+        delete :avatar, on: :member, action: :destroy_avatar
+      end
+      resources :typebot_bots, only: [:index, :new, :create, :show, :edit, :update, :destroy] do
         delete :avatar, on: :member, action: :destroy_avatar
       end
       resources :platform_apps, only: [:index, :new, :create, :show, :edit, :update, :destroy]

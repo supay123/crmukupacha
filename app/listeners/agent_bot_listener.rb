@@ -22,6 +22,7 @@ class AgentBotListener < BaseListener
     event_name = __method__.to_s
     payload = conversation.webhook_data.merge(event: event_name, changed_attributes: changed_attributes)
     agent_bots_for(inbox, conversation).each { |agent_bot| process_webhook_bot_event(agent_bot, payload) }
+    drop_typebot_session(conversation)
   end
 
   def conversation_updated(event)
@@ -76,9 +77,24 @@ class AgentBotListener < BaseListener
   end
 
   def process_message_event(method_name, agent_bot, message, _event)
-    # Only webhook bots are supported
+    return process_typebot_message(method_name, message) if agent_bot.typebot?
+
     payload = message.webhook_data.merge(event: method_name)
     process_webhook_bot_event(agent_bot, payload)
+  end
+
+  # Typebot bots answer through their own job instead of a webhook, and only to new customer messages.
+  def process_typebot_message(method_name, message)
+    return unless method_name == 'message_created' && Typebot::Settings.enabled?
+
+    Typebot::ProcessMessageJob.perform_later(message.id)
+  end
+
+  # Once the agents take a conversation over, a later bot turn starts the flow again instead of continuing it.
+  def drop_typebot_session(conversation)
+    return if conversation.pending?
+
+    TypebotSession.where(conversation_id: conversation.id).destroy_all
   end
 
   def process_webhook_bot_event(agent_bot, payload)

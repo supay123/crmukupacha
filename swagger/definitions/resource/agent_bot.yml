@@ -17,10 +17,11 @@ properties:
     description: The webhook URL for the bot
   bot_type:
     type: string
-    description: The type of the bot
+    enum: [webhook, typebot]
+    description: The type of the bot. A `typebot` bot is shared by the installation with the accounts it was granted to, so it can be listed and assigned to an inbox but not edited or deleted from the account
   bot_config:
     type: object
-    description: The configuration of the bot
+    description: The configuration of the bot. Not returned for `typebot` bots
   account_id:
     type: number
     description: Account ID if it's an account specific bot
@@ -29,4 +30,4 @@ properties:
     description: The access token for the bot
   system_bot:
     type: boolean
-    description: Whether the bot is a system bot
+    description: Whether the bot belongs to the installation instead of the account. Shared `typebot` bots are system bots

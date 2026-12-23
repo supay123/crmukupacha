@@ -1,0 +1,13 @@
+<%= render "field", f: f, field: field do %>
+  <%= f.select(
+        field.attribute,
+        options_for_select(field.flow_options, field.data),
+        { include_blank: t("super_admin.typebot_bots.form.flow_prompt") },
+        class: ui(:select)
+      ) %>
+  <% if field.error %>
+    <%= render "alert", extra: "mt-2" do %><%= field.error %><% end %>
+  <% else %>
+    <p class="mt-1 text-label-small text-n-slate-11"><%= t("super_admin.typebot_bots.form.flow_hint") %></p>
+  <% end %>
+<% end %>

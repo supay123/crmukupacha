@@ -18,6 +18,8 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
     SHOPIFY_PARTNER_API_VERSION
   ].freeze
 
+  TYPEBOT_CONFIGS = %w[ENABLE_TYPEBOT_INTEGRATION TYPEBOT_BUILDER_URL TYPEBOT_BUILDER_API_URL TYPEBOT_VIEWER_API_URL TYPEBOT_API_TOKEN].freeze
+
   before_action :set_config
   before_action :allowed_configs
   def show
@@ -36,14 +38,8 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
 
   def create
     errors = shopify_partner_config_errors + stripe_config_errors
-    params['app_config'].each do |key, value|
-      break if errors.any?
-      next unless @allowed_configs.include?(key)
-
-      i = InstallationConfig.where(name: key).first_or_create(value: value, locked: false)
-      i.value = value
-      errors.concat(i.errors.full_messages) unless i.save
-    end
+    errors = save_app_configs if errors.empty?
+    errors = typebot_client_errors if errors.empty?
 
     redirect_to super_admin_app_config_path(config: @config), flash: errors.any? ? { alert: errors.join(', ') } : success_flash
   end
@@ -56,6 +52,28 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
     values = InstallationConfig.where(name: @allowed_configs).to_h { |config| [config.name, config.value] }
     values.merge!(params.fetch('app_config', {}).permit(*@allowed_configs).to_h)
     Integrations::Stripe::Oauth.configuration_errors(url: values['STRIPE_APP_AUTHORIZE_URL'], key: values['STRIPE_APP_SECRET_KEY'])
+  end
+
+  def save_app_configs
+    errors = []
+    params['app_config'].each do |key, value|
+      break if errors.any?
+      next unless @allowed_configs.include?(key)
+
+      i = InstallationConfig.where(name: key).first_or_create(value: value, locked: false)
+      i.value = value
+      errors.concat(i.errors.full_messages) unless i.save
+    end
+    errors
+  end
+
+  def typebot_client_errors
+    return [] unless @config == 'typebot'
+
+    Typebot::OidcClient.sync!
+    []
+  rescue KeyError, ActiveRecord::RecordInvalid => e
+    [e.message]
   end
 
   def set_config
@@ -77,6 +95,7 @@ class SuperAdmin::AppConfigsController < SuperAdmin::ApplicationController
       'tiktok' => %w[TIKTOK_APP_ID TIKTOK_APP_SECRET TIKTOK_API_VERSION],
       'whatsapp_embedded' => %w[WHATSAPP_APP_ID WHATSAPP_APP_SECRET WHATSAPP_CONFIGURATION_ID WHATSAPP_API_VERSION],
       'notion' => %w[NOTION_CLIENT_ID NOTION_CLIENT_SECRET],
+      'typebot' => TYPEBOT_CONFIGS,
       'google' => %w[GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET GOOGLE_OAUTH_REDIRECT_URI ENABLE_GOOGLE_OAUTH_LOGIN],
       'captain' => %w[CAPTAIN_OPEN_AI_API_KEY CAPTAIN_OPEN_AI_MODEL CAPTAIN_OPEN_AI_ENDPOINT
                       CAPTAIN_OPENROUTER_API_KEY CAPTAIN_OPENROUTER_DECISION_MODEL_ENDPOINT]

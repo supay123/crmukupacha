@@ -328,6 +328,45 @@ RSpec.describe Message do
       create(:message, message_type: :outgoing, conversation: conversation)
       expect(conversation.reload.pending?).to be true
     end
+
+    context 'when a Typebot bot serves the inbox' do
+      let(:agent) { create(:user, account: conversation.account) }
+      let(:typebot) { create(:agent_bot, :typebot) }
+
+      before do
+        AgentBotAccess.create!(agent_bot: typebot, account: conversation.account)
+        AgentBotInbox.create!(agent_bot: typebot, inbox: conversation.inbox)
+        TypebotSession.create!(conversation: conversation, agent_bot: typebot, session_id: 'session-1')
+      end
+
+      it 'opens the conversation when an agent replies, so the bot stops and the agent takes over' do
+        create(:message, message_type: :outgoing, conversation: conversation, sender: agent)
+
+        expect(conversation.reload).to be_open
+        expect(conversation.typebot_session).to be_nil
+      end
+
+      it 'keeps the conversation with the bot when an agent only leaves a private note' do
+        create(:message, message_type: :outgoing, conversation: conversation, sender: agent, private: true)
+
+        expect(conversation.reload).to be_pending
+      end
+
+      it 'keeps the conversation with the bot when the bot itself replies' do
+        create(:message, message_type: :outgoing, conversation: conversation, sender: typebot)
+
+        expect(conversation.reload).to be_pending
+      end
+
+      it 'leaves a conversation alone when the bot of the inbox is not a Typebot bot' do
+        AgentBotInbox.find_by!(inbox: conversation.inbox).destroy!
+        AgentBotInbox.create!(agent_bot: create(:agent_bot), inbox: conversation.inbox)
+
+        create(:message, message_type: :outgoing, conversation: conversation, sender: agent)
+
+        expect(conversation.reload).to be_pending
+      end
+    end
   end
 
   describe '#waiting since' do

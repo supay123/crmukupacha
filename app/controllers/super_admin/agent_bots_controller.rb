@@ -49,6 +49,6 @@ class SuperAdmin::AgentBotsController < SuperAdmin::ApplicationController
   end
 
   def scoped_resource
-    resource_class.with_attached_avatar
+    resource_class.webhook.with_attached_avatar
   end
 end

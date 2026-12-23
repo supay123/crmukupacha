@@ -2,7 +2,7 @@ tags:
   - Account AgentBots
 operationId: list-all-account-agent-bots
 summary: List all AgentBots
-description: List all agent bots available for the current account
+description: List all agent bots available for the current account, including the installation bots and the Typebot bots shared with it
 security:
   - userBearerAuth: []
   - userApiKey: []
