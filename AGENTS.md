@@ -93,9 +93,7 @@
 
 Report these open items whenever the user asks about TODOs.
 
-- [ ] **IMPORTANT: move this repo to its own new remote.** `origin` was removed by the history rewrite. The repo still has no push destination, so nothing is backed up or shared. Create a new private repo (not a GitHub fork), then `git remote add origin <url>` and push. Add `upstream` (`https://github.com/chatwoot/chatwoot.git`) with its push URL disabled only if we want to pull future fixes; note that merging upstream will conflict because history was rewritten. A pre-rewrite backup exists at `~/developer/chatwoot-pre-filter-backup.bundle`; it contains Enterprise code, so never push or share it, and delete it once it is no longer needed.
-- [ ] Rework `.github/workflows/` for the new repo: `publish_foss_docker.yml` still pushes to `chatwoot/chatwoot` on Docker Hub, and other workflows reference Chatwoot's infrastructure and secrets.
-- [ ] Replace `chatwoot/chatwoot:latest` in `docker-compose.production.yaml` with our own image.
+- [ ] Review the remaining inherited workflows in `.github/workflows/` (`deploy_check.yml`, `nightly_installer.yml`, `publish_codespace_image.yml`, `ghsa-linear-sync.yml`, `run_mfa_spec.yml`, `lint_pr.yml`): they still reference Chatwoot's infrastructure and secrets. CI and deploy now live in `run_foss_spec.yml` and `deploy.yml`.
 - [ ] Review branding and Chatwoot references (`README.md`, `package.json`, docs, in-app copy) and decide which parts of `INSTALLATION_NAME` branding are enough.
 - [ ] Review telemetry and outbound calls to Chatwoot servers (`lib/chatwoot_hub.rb`: version checks, pricing plan, ping).
 - [ ] Decide whether to drop the leftover `ChatwootApp.enterprise?` branches and `enterprise/` loading hooks (`config/application.rb`, `Rakefile`) after we stop merging upstream.

@@ -1,63 +1,151 @@
-version: '3'
+name: crmukupacha
+
+# Production stack. The application image is built by .github/workflows/deploy.yml and pinned by
+# APP_IMAGE in the server's .env (see deploy/.env.production.example). Never point it at a moving tag.
+
+x-app-environment: &app-environment
+  NODE_ENV: production
+  RAILS_ENV: production
+  INSTALLATION_ENV: docker
+  FORCE_SSL: "true"
+  FRONTEND_URL: https://${CHATWOOT_HOST:?set CHATWOOT_HOST in .env}
+  REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}@redis:6379
+
+x-app: &app
+  image: ${APP_IMAGE:?set APP_IMAGE in .env}
+  env_file: .env
+  environment: *app-environment
+  volumes:
+    - storage_data:/app/storage
+
+x-typebot-environment: &typebot-environment
+  DATABASE_URL: postgresql://typebot:${TYPEBOT_DB_PASSWORD:?set TYPEBOT_DB_PASSWORD in .env}@postgres:5432/typebot
+  ENCRYPTION_SECRET: ${TYPEBOT_ENCRYPTION_SECRET:?set TYPEBOT_ENCRYPTION_SECRET in .env}
+  NEXTAUTH_URL: https://${TYPEBOT_BUILDER_HOST:?set TYPEBOT_BUILDER_HOST in .env}
+  NEXT_PUBLIC_VIEWER_URL: https://${TYPEBOT_VIEWER_HOST:?set TYPEBOT_VIEWER_HOST in .env}
+  ADMIN_EMAIL: ${TYPEBOT_ADMIN_EMAIL:-typebot-admin@chatwoot.local}
+  DISABLE_SIGNUP: "true"
+  NODE_OPTIONS: --no-node-snapshot
+
+x-typebot-common: &typebot-common
+  restart: always
+  depends_on:
+    typebot-db-init:
+      condition: service_completed_successfully
 
 services:
-  base: &base
-    image: chatwoot/chatwoot:latest
-    env_file: .env ## Change this file for customized env variables
+  caddy:
+    image: caddy:2.8-alpine
+    restart: always
+    env_file: .env
+    ports:
+      - '80:80'
+      - '443:443'
     volumes:
-      - storage_data:/app/storage
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      default:
+        # Typebot signs Super Admins in through Chatwoot's public URL; this keeps that request inside the network.
+        aliases:
+          - ${CHATWOOT_HOST}
+    depends_on:
+      - rails
+      - typebot-builder
+      - typebot-viewer
+
+  migrate:
+    <<: *app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    entrypoint: docker/entrypoints/rails.sh
+    command: ['bundle', 'exec', 'rails', 'db:chatwoot_prepare']
+    restart: 'no'
 
   rails:
-    <<: *base
+    <<: *app
     depends_on:
-      - postgres
-      - redis
-    ports:
-      - '127.0.0.1:3000:3000'
-    environment:
-      - NODE_ENV=production
-      - RAILS_ENV=production
-      - INSTALLATION_ENV=docker
+      migrate:
+        condition: service_completed_successfully
     entrypoint: docker/entrypoints/rails.sh
     command: ['bundle', 'exec', 'rails', 's', '-p', '3000', '-b', '0.0.0.0']
     restart: always
+    healthcheck:
+      # FORCE_SSL redirects plain HTTP, so the probe pretends to come through the HTTPS proxy.
+      test: ['CMD-SHELL', "wget -qO- --header='X-Forwarded-Proto: https' http://127.0.0.1:3000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
 
   sidekiq:
-    <<: *base
+    <<: *app
     depends_on:
-      - postgres
-      - redis
-    environment:
-      - NODE_ENV=production
-      - RAILS_ENV=production
-      - INSTALLATION_ENV=docker
+      migrate:
+        condition: service_completed_successfully
     command: ['bundle', 'exec', 'sidekiq', '-C', 'config/sidekiq.yml']
     restart: always
 
   postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:0.8.0-pg16
     restart: always
-    ports:
-      - '127.0.0.1:5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
       - POSTGRES_DB=chatwoot
       - POSTGRES_USER=postgres
-      # Please provide your own password.
-      - POSTGRES_PASSWORD=
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   redis:
-    image: redis:alpine
+    image: redis:7.4-alpine
     restart: always
-    command: ["sh", "-c", "redis-server --requirepass \"$REDIS_PASSWORD\""]
+    command: ['sh', '-c', 'redis-server --requirepass "$REDIS_PASSWORD"']
     env_file: .env
     volumes:
       - redis_data:/data
-    ports:
-      - '127.0.0.1:6379:6379'
+
+  typebot-db-init:
+    image: pgvector/pgvector:0.8.0-pg16
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - PGPASSWORD=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      - TYPEBOT_DB_PASSWORD=${TYPEBOT_DB_PASSWORD:?set TYPEBOT_DB_PASSWORD in .env}
+    volumes:
+      - ./docker/entrypoints/typebot-db-init.sh:/typebot-db-init.sh:ro
+    entrypoint: ['sh', '/typebot-db-init.sh']
+    restart: 'no'
+
+  typebot-builder:
+    <<: *typebot-common
+    image: baptistearno/typebot-builder:3.19.1
+    environment:
+      <<: *typebot-environment
+      # Super Admins sign in through Chatwoot, the only login method.
+      CUSTOM_OAUTH_NAME: Chatwoot
+      CUSTOM_OAUTH_CLIENT_ID: typebot
+      CUSTOM_OAUTH_CLIENT_SECRET: ${TYPEBOT_OIDC_CLIENT_SECRET:?set TYPEBOT_OIDC_CLIENT_SECRET in .env}
+      CUSTOM_OAUTH_ISSUER: https://${CHATWOOT_HOST}
+      CUSTOM_OAUTH_USER_ID_PATH: sub
+
+  typebot-viewer:
+    <<: *typebot-common
+    image: baptistearno/typebot-viewer:3.19.1
+    environment: *typebot-environment
 
 volumes:
   storage_data:
   postgres_data:
   redis_data:
+  caddy_data:
+  caddy_config:
