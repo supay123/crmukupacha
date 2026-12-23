@@ -16,3 +16,9 @@ ignore:
   # reassess if the supported Ruby runtime changes.
   - CVE-2026-67987
   - CVE-2026-67989
+  # ruby-jwt reports a non-numeric `nbf` passing the Not Before check, fixed only in 3.3.1.
+  # googleauth, signet, twilio-ruby and web-push still require jwt < 3, so no patched version can be resolved.
+  # Every token we mint is signed by us and never carries `nbf`; the only decode path accepting
+  # customer-supplied claims (ContactIdentity::Strategies::JwtStrategy) already rejects non-numeric `nbf`.
+  # Remove when those gems support jwt 3.x.
+  - GHSA-gp6v-qjfx-hrxc
